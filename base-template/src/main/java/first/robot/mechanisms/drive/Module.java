@@ -1,11 +1,11 @@
 // Copyright (c) 2021-2026 Littleton Robotics
 // http://github.com/Mechanical-Advantage
 //
-// Use of this source code is governed by a BSD
-// license that can be found in the LICENSE file
+// Use of this source code is governed by a BSD license
+// that can be found in the AdvantageKit-License.md file
 // at the root directory of this project.
-package first.robot.mechanisms.drive;
 
+package first.robot.mechanisms.drive;
 
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
@@ -13,7 +13,9 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.util.Units;
+import org.wpilib.util.Alert;
 
 public class Module {
   private final ModuleIO io;
@@ -37,16 +39,16 @@ public class Module {
     this.index = index;
     this.constants = constants;
     driveDisconnectedAlert =
-        new Alert(
+        new Alert("driveDisconnectedAlert",
             "Disconnected drive motor on module " + Integer.toString(index) + ".",
-            AlertType.kError);
+            Alert.Level.HIGH);
     turnDisconnectedAlert =
-        new Alert(
-            "Disconnected turn motor on module " + Integer.toString(index) + ".", AlertType.kError);
+        new Alert("turnDisconnectedAlert",
+            "Disconnected turn motor on module " + Integer.toString(index) + ".", Alert.Level.HIGH);
     turnEncoderDisconnectedAlert =
-        new Alert(
+        new Alert("turnEncoderDisconnectedAlert",
             "Disconnected turn encoder on module " + Integer.toString(index) + ".",
-            AlertType.kError);
+            Alert.Level.HIGH);
   }
 
   public void periodic() {
@@ -68,21 +70,24 @@ public class Module {
     turnEncoderDisconnectedAlert.set(!inputs.turnEncoderConnected);
   }
 
-  /** Runs the module with the specified setpoint state. Mutates the state to optimize it. */
-  public void runSetpoint(SwerveModuleState state) {
+  /** Runs the module with the specified setpoint velocity. Returns the optimized velocity. */
+  public SwerveModuleVelocity runVelocity(SwerveModuleVelocity velocity) {
     // Optimize velocity setpoint
-    state.optimize(getAngle());
-    state.cosineScale(inputs.turnPosition);
+    velocity = velocity.optimize(getAngle());
+    velocity = velocity.cosineScale(inputs.turnPosition);
 
     // Apply setpoints
-    io.setDriveVelocity(state.speedMetersPerSecond / constants.WheelRadius);
-    io.setTurnPosition(state.angle);
+    io.setDriveVelocity(velocity.velocity / constants.WheelRadius);
+    io.setTurnPosition(velocity.angle);
+
+    // Return optimized velocity
+    return velocity;
   }
 
   /** Runs the module with the specified output while controlling to zero degrees. */
   public void runCharacterization(double output) {
     io.setDriveOpenLoop(output);
-    io.setTurnPosition(Rotation2d.kZero);
+    io.setTurnPosition(Rotation2d.ZERO);
   }
 
   /** Disables all outputs to motors. */
@@ -111,9 +116,9 @@ public class Module {
     return new SwerveModulePosition(getPositionMeters(), getAngle());
   }
 
-  /** Returns the module state (turn angle and drive velocity). */
-  public SwerveModuleState getState() {
-    return new SwerveModuleState(getVelocityMetersPerSec(), getAngle());
+  /** Returns the module velocity (turn angle and drive velocity). */
+  public SwerveModuleVelocity getVelocity() {
+    return new SwerveModuleVelocity(getVelocityMetersPerSec(), getAngle());
   }
 
   /** Returns the module positions received this cycle. */
