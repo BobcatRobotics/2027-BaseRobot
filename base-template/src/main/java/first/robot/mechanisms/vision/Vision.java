@@ -1,20 +1,10 @@
-// Copyright (c) 2021-2026 Littleton Robotics
-// http://github.com/Mechanical-Advantage
-//
-// Use of this source code is governed by a BSD license
-// that can be found in the AdvantageKit-License.md file
-// at the root directory of this project.
-
 package first.robot.mechanisms.vision;
 
-import static first.robot.mechanisms.vision.VisionConstants.*;
-
-import first.robot.mechanisms.vision.VisionIO.PoseObservationType;
 import java.util.LinkedList;
 import java.util.List;
+
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Mechanism;
-import org.wpilib.command3.Scheduler;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -23,7 +13,21 @@ import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.util.Alert;
-public class Vision  implements Mechanism {
+import org.wpilib.util.Alert.Level;
+
+import java.util.LinkedList;
+import java.util.List;
+import org.littletonrobotics.junction.Logger;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.geometry.Pose3d;
+import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
+
+import first.robot.mechanisms.vision.VisionConstants;
+import first.robot.mechanisms.vision.VisionIO.PoseObservationType;
+
+public class Vision implements Mechanism {
   private final VisionConsumer consumer;
   private final VisionIO[] io;
   private final VisionIOInputsAutoLogged[] inputs;
@@ -43,12 +47,9 @@ public class Vision  implements Mechanism {
     this.disconnectedAlerts = new Alert[io.length];
     for (int i = 0; i < inputs.length; i++) {
       disconnectedAlerts[i] =
-          new Alert("disconnectedAlerts",
-              "Vision camera " + Integer.toString(i) + " is disconnected.",Alert.Level.HIGH);
+          new Alert(disconnectedAlerts +"_"+ i,
+              "Vision camera " + Integer.toString(i) + " is disconnected.", Level.HIGH);
     }
-
-    // Register periodic method with scheduler
-    Scheduler.getDefault().addPeriodic(this::periodic);
   }
 
   /**
