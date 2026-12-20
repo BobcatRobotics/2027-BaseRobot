@@ -1,11 +1,14 @@
 package first.robot.mechanisms.vision;
 
+import com.limelightvision.Limelight;
+
 
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
+
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.geometry.Rotation3d;
@@ -18,6 +21,7 @@ import org.wpilib.system.RobotController;
 
 /** IO implementation for real Limelight hardware. */
 public class VisionIOLimelight implements VisionIO {
+  private final Limelight limelight;
   private final Supplier<Rotation2d> rotationSupplier;
   private final DoubleArrayPublisher orientationPublisher;
 
@@ -26,74 +30,67 @@ public class VisionIOLimelight implements VisionIO {
   private final DoubleSubscriber tySubscriber;
   private final DoubleArraySubscriber megatag1Subscriber;
   private final DoubleArraySubscriber megatag2Subscriber;
+  private final String name;
+  private Rotation2d allianceRotation;
 
   /**
    * Creates a new VisionIOLimelight.
    *
-   * @param name The configured name of the Limelight.
-   * @param rotationSupplier Supplier for the current estimated rotation, used for MegaTag 2.
+   * @param name             The configured name of the Limelight.
+   * @param rotationSupplier Supplier for the current estimated rotation, used for
+   *                         MegaTag 2.
    */
   public VisionIOLimelight(String name, Supplier<Rotation2d> rotationSupplier) {
+    limelight = new Limelight(name);
+
     var table = NetworkTableInstance.getDefault().getTable(name);
+    table.getEntry("pipeline").setNumber(1);
+    this.name = name;
+
+    allianceRotation = new Rotation2d();
+    allianceRotation = rotationSupplier.get();
+
+    limelight.setRobotOrientation(allianceRotation.getDegrees());
     this.rotationSupplier = rotationSupplier;
     orientationPublisher = table.getDoubleArrayTopic("robot_orientation_set").publish();
     latencySubscriber = table.getDoubleTopic("tl").subscribe(0.0);
     txSubscriber = table.getDoubleTopic("tx").subscribe(0.0);
     tySubscriber = table.getDoubleTopic("ty").subscribe(0.0);
     megatag1Subscriber = table.getDoubleArrayTopic("botpose_wpiblue").subscribe(new double[] {});
-    megatag2Subscriber =
-        table.getDoubleArrayTopic("botpose_orb_wpiblue").subscribe(new double[] {});
+    megatag2Subscriber = table.getDoubleArrayTopic("botpose_orb_wpiblue").subscribe(new double[] {});
+
   }
 
   @Override
   public void updateInputs(VisionIOInputs inputs) {
     // Update connection status based on whether an update has been seen in the last
     // 250ms
-    inputs.connected =
-        ((RobotController.getMonotonicTime() - latencySubscriber.getLastChange()) / 1000) < 250;
+    inputs.connected = ((RobotController.getMonotonicTime() - latencySubscriber.getLastChange()) / 1000) < 250;
 
     // Update target observation
-    inputs.latestTargetObservation =
-        new TargetObservation(
-            Rotation2d.fromDegrees(txSubscriber.get()), Rotation2d.fromDegrees(tySubscriber.get()));
+    inputs.latestTargetObservation = new TargetObservation(
+        Rotation2d.fromDegrees(txSubscriber.get()), Rotation2d.fromDegrees(tySubscriber.get()));
+
+    allianceRotation = rotationSupplier.get();
+
+    inputs.externalAngle = allianceRotation.getDegrees();
 
     // Update orientation for MegaTag 2
     orientationPublisher.accept(
-        new double[] {rotationSupplier.get().getDegrees(), 0.0, 0.0, 0.0, 0.0, 0.0});
+        new double[] { allianceRotation.getDegrees(), 0.0, 0.0, 0.0, 0.0, 0.0 });
     NetworkTableInstance.getDefault()
         .flush(); // Increases network traffic but recommended by Limelight
+    
+    limelight.setRobotOrientation(allianceRotation.getDegrees());
 
     // Read new pose observations from NetworkTables
     Set<Integer> tagIds = new HashSet<>();
     List<PoseObservation> poseObservations = new LinkedList<>();
-    for (var rawSample : megatag1Subscriber.readQueue()) {
-      if (rawSample.value.length == 0) continue;
-      for (int i = 11; i < rawSample.value.length; i += 7) {
-        tagIds.add((int) rawSample.value[i]);
-      }
-      poseObservations.add(
-          new PoseObservation(
-              // Timestamp, based on server timestamp of publish and latency
-              rawSample.timestamp * 1.0e-6 - rawSample.value[6] * 1.0e-3,
-
-              // 3D pose estimate
-              parsePose(rawSample.value),
-
-              // Ambiguity, using only the first tag because ambiguity isn't applicable for
-              // multitag
-              rawSample.value.length >= 18 ? rawSample.value[17] : 0.0,
-
-              // Tag count
-              (int) rawSample.value[7],
-
-              // Average tag distance
-              rawSample.value[9],
-
-              // Observation type
-              PoseObservationType.MEGATAG_1));
-    }
+    
     for (var rawSample : megatag2Subscriber.readQueue()) {
-      if (rawSample.value.length == 0) continue;
+      if (rawSample.value.length == 0) {
+        continue;
+      }
       for (int i = 11; i < rawSample.value.length; i += 7) {
         tagIds.add((int) rawSample.value[i]);
       }
@@ -142,5 +139,9 @@ public class VisionIOLimelight implements VisionIO {
             Units.degreesToRadians(rawLLArray[3]),
             Units.degreesToRadians(rawLLArray[4]),
             Units.degreesToRadians(rawLLArray[5])));
+  }
+
+  public void setCameraPose_RobotSpace(String name, double forward , double side , double up , double roll, double pitch, double yaw){
+    limelight.setCameraPoseRobotSpaceOverride(forward, side, up, roll, pitch, yaw);
   }
 }

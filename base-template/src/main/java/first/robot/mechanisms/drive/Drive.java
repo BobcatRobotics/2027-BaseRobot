@@ -18,6 +18,7 @@ import com.pathplanner.lib.controllers.PPHolonomicDriveController;
 import com.pathplanner.lib.pathfinding.Pathfinding;
 import com.pathplanner.lib.util.PathPlannerLogging;
 
+import first.robot.RobotSuperState;
 import first.robot.constants.RobotConstants;
 import first.robot.constants.RobotConstants.Mode;
 import first.robot.generated.TunerConstants;
@@ -220,6 +221,8 @@ public class Drive implements Mechanism {
 
     // Update gyro alert
     gyroDisconnectedAlert.set(!gyroInputs.connected && RobotConstants.currentMode != Mode.SIM);
+
+    RobotSuperState.getInstance().robotPose = getPose();
   }
 
   /**

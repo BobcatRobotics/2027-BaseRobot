@@ -1,6 +1,5 @@
 package first.robot.mechanisms.vision;
 
-
 import org.littletonrobotics.junction.AutoLog;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -13,6 +12,7 @@ public interface VisionIO {
         new TargetObservation(Rotation2d.ZERO, Rotation2d.ZERO);
     public PoseObservation[] poseObservations = new PoseObservation[0];
     public int[] tagIds = new int[0];
+    public double externalAngle = 0;
   }
 
   /** Represents the angle to a simple target, not used for pose estimation. */
@@ -25,7 +25,8 @@ public interface VisionIO {
       double ambiguity,
       int tagCount,
       double averageTagDistance,
-      PoseObservationType type) {}
+      PoseObservationType type
+      ) {}
 
   public static enum PoseObservationType {
     MEGATAG_1,
@@ -34,4 +35,7 @@ public interface VisionIO {
   }
 
   public default void updateInputs(VisionIOInputs inputs) {}
+
+  public default void setCameraPose_RobotSpace(String name, double forward , double side , double up , double roll, double pitch, double yaw){
+  }
 }

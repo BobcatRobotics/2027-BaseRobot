@@ -14,6 +14,7 @@ import first.robot.mechanisms.vision.Vision;
 import first.robot.mechanisms.vision.VisionConstants;
 import first.robot.mechanisms.vision.VisionIO;
 import first.robot.mechanisms.vision.VisionIOLimelight;
+import first.robot.mechanisms.vision.VisionIOSim;
 import first.robot.constants.RobotConstants;
 import first.robot.generated.TunerConstants;
 import first.robot.mechanisms.drive.Drive;
@@ -73,8 +74,10 @@ public class Robot extends LoggedOpModeRobot {
             new ModuleIOTalonFX(TunerConstants.BackRight));
         vision = new Vision(
             drive::addVisionMeasurement,
-            new VisionIOLimelight(VisionConstants.camera0Name, drive::getRotation),
-            new VisionIOLimelight(VisionConstants.camera1Name, drive::getRotation));
+            new VisionIOLimelight(VisionConstants.cameraConstants[0].name, drive::getRotation),
+            new VisionIOLimelight(VisionConstants.cameraConstants[1].name, drive::getRotation),
+            new VisionIOLimelight(VisionConstants.cameraConstants[2].name, drive::getRotation),
+            new VisionIOLimelight(VisionConstants.cameraConstants[3].name, drive::getRotation));
 
         break;
 
@@ -87,9 +90,11 @@ public class Robot extends LoggedOpModeRobot {
             new ModuleIOSim(TunerConstants.FrontRight),
             new ModuleIOSim(TunerConstants.BackLeft),
             new ModuleIOSim(TunerConstants.BackRight));
-        vision = new Vision(drive::addVisionMeasurement, new VisionIO() {
-        }, new VisionIO() {
-        });
+        vision = new Vision(drive::addVisionMeasurement,
+            new VisionIOSim(VisionConstants.cameraConstants[0].name, drive::getRotation),
+            new VisionIOSim(VisionConstants.cameraConstants[1].name, drive::getRotation),
+            new VisionIOSim(VisionConstants.cameraConstants[2].name, drive::getRotation),
+            new VisionIOSim(VisionConstants.cameraConstants[3].name, drive::getRotation));
         break;
 
       default:
